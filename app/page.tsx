@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { 
   Github, 
   Linkedin, 
@@ -16,97 +17,157 @@ import {
   CheckCircle2, 
   ChevronRight, 
   Layers, 
-  FileText 
+  FileText,
+  Lock
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 
 interface Project {
   id: number;
+  slug: string;
   title: string;
   description: string;
-  tech: string[];
-  category: 'web' | 'automation' | 'iot';
-  github: string;
-  demo: string;
+  tech_stack: string[];
+  category: 'web' | 'automation' | 'iot' | 'other';
+  github_url: string;
+  live_url: string;
 }
 
+interface Skill {
+  id: number;
+  name: string;
+  category: 'frontend' | 'backend' | 'devops' | 'iot' | 'other';
+  proficiency_percent: number;
+  icon_name: string;
+}
+
+// Fallback Mock Datasets
 const fallbackProjects: Project[] = [
   {
     id: 1,
+    slug: 'outline-bridge',
     title: 'Outline & Linear API Bridge',
     description: 'Sebuah integrasi API otomatis untuk mensinkronisasi dokumen teknis dari Outline menjadi tiket issue di platform Linear secara real-time.',
-    tech: ['Python', 'FastAPI', 'Linear API', 'Outline API', 'Docker'],
+    tech_stack: ['Python', 'FastAPI', 'Linear API', 'Outline API', 'Docker'],
     category: 'automation',
-    github: 'https://github.com/azkiabenington/porto-khoirul',
-    demo: '#',
+    github_url: 'https://github.com/azkiabenington/porto-khoirul',
+    live_url: '#',
   },
   {
     id: 2,
+    slug: 'three-button-lpr',
     title: 'Three-Button LPR (License Plate Recognition)',
     description: 'Sistem LPR pintar untuk gerbang parkir dengan antarmuka 3 tombol untuk manajemen akses masuk/keluar kendaraan bermotor berbasis visi komputer.',
-    tech: ['Python', 'OpenCV', 'PyQt5', 'YOLOv8', 'FastAPI'],
+    tech_stack: ['Python', 'OpenCV', 'PyQt5', 'YOLOv8', 'FastAPI'],
     category: 'iot',
-    github: 'https://github.com/azkiabenington/porto-khoirul',
-    demo: '#',
+    github_url: 'https://github.com/azkiabenington/porto-khoirul',
+    live_url: '#',
   },
   {
     id: 3,
+    slug: 'glpi-resolver',
     title: 'GLPI Contact & Ticketing Resolver',
     description: 'Sistem integrasi backend yang menghubungkan metadata lokasi parkir dengan API GLPI untuk otomatisasi pencarian kontak lapangan saat terjadi kendala.',
-    tech: ['Python', 'GLPI API', 'PostgreSQL', 'RESTful API'],
+    tech_stack: ['Python', 'GLPI API', 'PostgreSQL', 'RESTful API'],
     category: 'automation',
-    github: 'https://github.com/azkiabenington/porto-khoirul',
-    demo: '#',
+    github_url: 'https://github.com/azkiabenington/porto-khoirul',
+    live_url: '#',
   },
   {
     id: 4,
+    slug: 'portfolio-v2',
     title: 'Personal Portfolio Website (V2)',
     description: 'Website portofolio interaktif dan modern yang sedang Anda lihat sekarang. Didesain dengan tema gelap premium dan performa super kilat.',
-    tech: ['Next.js 16', 'React 19', 'Tailwind CSS v4', 'Lucide React', 'TypeScript'],
+    tech_stack: ['Next.js 16', 'React 19', 'Tailwind CSS v4', 'Lucide React', 'TypeScript'],
     category: 'web',
-    github: 'https://github.com/azkiabenington/porto-khoirul',
-    demo: 'https://porto-khoirul.vercel.app',
+    github_url: 'https://github.com/azkiabenington/porto-khoirul',
+    live_url: 'https://porto-khoirul.vercel.app',
   }
+];
+
+const fallbackSkills: Skill[] = [
+  { id: 1, name: 'Next.js / React', category: 'frontend', proficiency_percent: 90, icon_name: 'Layers' },
+  { id: 2, name: 'Tailwind CSS', category: 'frontend', proficiency_percent: 95, icon_name: 'Palette' },
+  { id: 3, name: 'FastAPI / Python', category: 'backend', proficiency_percent: 85, icon_name: 'Cpu' },
+  { id: 4, name: 'PostgreSQL', category: 'backend', proficiency_percent: 80, icon_name: 'Database' },
+  { id: 5, name: 'Docker', category: 'devops', proficiency_percent: 75, icon_name: 'Container' },
+  { id: 6, name: 'OpenCV / YOLO', category: 'iot', proficiency_percent: 70, icon_name: 'Eye' },
 ];
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'all' | 'web' | 'automation' | 'iot'>('all');
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+
+  // CMS Content States
+  const [heroContent, setHeroContent] = useState({
+    title: 'Membangun Solusi Digital & Integrasi Cerdas',
+    subtitle: 'Full-Stack Developer & Automation Architect',
+    name: 'Khoirul Azkia',
+    bio: 'Halo! Saya Khoirul Azkia, seorang Full-Stack Developer yang fokus pada pembuatan aplikasi web modern berbasis React/Next.js serta sistem integrasi API dan IoT yang tangguh.'
+  });
+  
   const [projects, setProjects] = useState<Project[]>(fallbackProjects);
+  const [skills, setSkills] = useState<Skill[]>(fallbackSkills);
   const [loading, setLoading] = useState(true);
 
-  // Ambil Proyek dari Supabase secara dinamis
+  // Dynamic CMS Hydration via Supabase
   useEffect(() => {
-    async function fetchProjects() {
+    async function loadCMSData() {
       try {
-        // Cek apakah Supabase URL dikonfigurasi & bukan placeholder
         const isConfigured = process.env.NEXT_PUBLIC_SUPABASE_URL && 
                              !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-project-id');
-        
+
         if (!isConfigured) {
           setLoading(false);
           return;
         }
 
-        const { data, error } = await supabase
+        // 1. Fetch Hero Content
+        const { data: hero } = await supabase
+          .from('homepage_sections')
+          .select('*')
+          .eq('section_id', 'hero')
+          .single();
+        
+        if (hero) {
+          const content = hero.content as any;
+          setHeroContent({
+            title: hero.title || heroContent.title,
+            subtitle: hero.subtitle || heroContent.subtitle,
+            name: content?.name || heroContent.name,
+            bio: content?.bio || heroContent.bio
+          });
+        }
+
+        // 2. Fetch Projects
+        const { data: projData } = await supabase
           .from('projects')
           .select('*')
           .order('id', { ascending: true });
-
-        if (error) {
-          console.error('Gagal memuat proyek dari Supabase:', error.message);
-        } else if (data && data.length > 0) {
-          setProjects(data as Project[]);
+        
+        if (projData && projData.length > 0) {
+          setProjects(projData as any);
         }
+
+        // 3. Fetch Skills
+        const { data: skillData } = await supabase
+          .from('skills')
+          .select('*')
+          .order('display_order', { ascending: true });
+        
+        if (skillData && skillData.length > 0) {
+          setSkills(skillData as any);
+        }
+
       } catch (err) {
-        console.error('Koneksi Supabase gagal:', err);
+        console.error('Koneksi Supabase gagal. Mengaktifkan fallback statis:', err);
       } finally {
         setLoading(false);
       }
     }
 
-    fetchProjects();
+    loadCMSData();
   }, []);
 
   const filteredProjects = activeTab === 'all' 
@@ -124,12 +185,13 @@ export default function Home() {
         
         if (isConfigured) {
           const { error } = await supabase
-            .from('contacts')
+            .from('contact_messages')
             .insert([
               { 
                 name: formData.name, 
                 email: formData.email, 
-                message: formData.message 
+                message: formData.message,
+                priority: 'normal'
               }
             ]);
 
@@ -153,14 +215,8 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-cyan-500 selection:text-black">
+    <div className="min-h-screen bg-zinc-950/20 text-zinc-100 font-sans selection:bg-cyan-500 selection:text-black relative">
       
-      {/* Premium Ambient Background Orbs */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-cyan-500/10 blur-[120px]" />
-        <div className="absolute bottom-[20%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-violet-600/10 blur-[150px]" />
-      </div>
-
       <div className="relative z-10 max-w-6xl mx-auto px-6 py-8">
         
         {/* Navigation Bar */}
@@ -170,7 +226,7 @@ export default function Home() {
               K
             </div>
             <span className="font-semibold text-lg tracking-wide bg-gradient-to-r from-zinc-100 to-zinc-400 bg-clip-text text-transparent">
-              Khoirul Azkia
+              {heroContent.name}
             </span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm text-zinc-400">
@@ -179,7 +235,14 @@ export default function Home() {
             <a href="#projects" className="hover:text-cyan-400 transition-colors">Proyek</a>
             <a href="#contact" className="hover:text-cyan-400 transition-colors">Kontak</a>
           </nav>
-          <div>
+          <div className="flex items-center gap-4">
+            <Link 
+              href="/admin/login" 
+              className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-cyan-400 hover:border-cyan-500/30 transition-all flex items-center justify-center"
+              title="Akses CMS Admin"
+            >
+              <Lock className="h-4 w-4" />
+            </Link>
             <a 
               href="#contact" 
               className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm font-medium hover:border-cyan-400/50 hover:text-cyan-400 transition-all shadow-sm"
@@ -196,12 +259,12 @@ export default function Home() {
             <span>Tersedia untuk Proyek & Kolaborasi</span>
           </div>
           
-          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight mb-6 bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-transparent leading-none">
-            Membangun Solusi Digital & Integrasi Cerdas
+          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight mb-6 bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-transparent leading-tight">
+            {heroContent.title}
           </h1>
           
           <p className="text-zinc-400 text-lg sm:text-xl mb-10 max-w-2xl leading-relaxed">
-            Halo! Saya <span className="text-cyan-400 font-medium">Khoirul Azkia</span>, seorang Full-Stack Developer yang fokus pada pembuatan aplikasi web modern berbasis React/Next.js serta sistem integrasi API dan IoT yang tangguh.
+            Halo! Saya <span className="text-cyan-400 font-medium">{heroContent.name}</span>, {heroContent.bio}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
@@ -225,7 +288,7 @@ export default function Home() {
         </section>
 
         {/* Brand/Tech Slider Decoration */}
-        <div className="w-full py-6 border-y border-zinc-900/60 bg-zinc-950/40 backdrop-blur-sm mb-32 flex justify-around items-center flex-wrap gap-6 text-zinc-600 text-sm font-semibold tracking-widest uppercase">
+        <div className="w-full py-6 border-y border-zinc-900/60 bg-zinc-950/40 backdrop-blur-sm mb-32 flex justify-around items-center flex-wrap gap-6 text-zinc-650 text-sm font-semibold tracking-widest uppercase">
           <span>NEXT.JS</span>
           <span>•</span>
           <span>REACT</span>
@@ -281,54 +344,25 @@ export default function Home() {
             <h2 className="text-2xl font-bold mb-6 text-white">Keahlian Utama</h2>
             
             <div className="space-y-6">
-              {/* Skill 1 */}
-              <div>
-                <div className="flex justify-between items-center text-sm font-semibold mb-2">
-                  <span className="text-zinc-300">Frontend (React, Next.js, Tailwind)</span>
-                  <span className="text-cyan-400">90%</span>
+              {skills.map((s) => (
+                <div key={s.id}>
+                  <div className="flex justify-between items-center text-sm font-semibold mb-2">
+                    <span className="text-zinc-300">{s.name}</span>
+                    <span className="text-cyan-400">{s.proficiency_percent}%</span>
+                  </div>
+                  <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-gradient-to-r from-cyan-400 to-violet-500 rounded-full transition-all duration-1000" 
+                      style={{ width: `${s.proficiency_percent}%` }} 
+                    />
+                  </div>
                 </div>
-                <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-cyan-400 to-cyan-500 rounded-full" style={{ width: '90%' }} />
-                </div>
-              </div>
-
-              {/* Skill 2 */}
-              <div>
-                <div className="flex justify-between items-center text-sm font-semibold mb-2">
-                  <span className="text-zinc-300">Backend API (Python, FastAPI, Node.js)</span>
-                  <span className="text-cyan-400">85%</span>
-                </div>
-                <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-cyan-400 to-violet-500 rounded-full" style={{ width: '85%' }} />
-                </div>
-              </div>
-
-              {/* Skill 3 */}
-              <div>
-                <div className="flex justify-between items-center text-sm font-semibold mb-2">
-                  <span className="text-zinc-300">Database & DevOps (Postgres, Docker)</span>
-                  <span className="text-violet-400">80%</span>
-                </div>
-                <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-violet-500 to-violet-600 rounded-full" style={{ width: '80%' }} />
-                </div>
-              </div>
-
-              {/* Skill 4 */}
-              <div>
-                <div className="flex justify-between items-center text-sm font-semibold mb-2">
-                  <span className="text-zinc-300">Computer Vision (OpenCV, YOLO)</span>
-                  <span className="text-violet-400">75%</span>
-                </div>
-                <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full" style={{ width: '75%' }} />
-                </div>
-              </div>
+              ))}
             </div>
 
             <div className="flex flex-wrap gap-2 mt-8">
               {['TypeScript', 'Git', 'Prisma', 'REST API', 'Figma', 'UI Design', 'PyQt'].map((s) => (
-                <span key={s} className="px-3 py-1 rounded-lg bg-zinc-800/50 border border-zinc-700/50 text-zinc-400 text-xs font-medium">
+                <span key={s} className="px-3 py-1 rounded-lg bg-zinc-800/50 border border-zinc-700/50 text-zinc-450 text-xs font-medium">
                   {s}
                 </span>
               ))}
@@ -385,7 +419,7 @@ export default function Home() {
                     </span>
                     <div className="flex gap-2">
                       <a 
-                        href={p.github} 
+                        href={p.github_url} 
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors"
@@ -393,9 +427,9 @@ export default function Home() {
                       >
                         <Github className="h-4 w-4" />
                       </a>
-                      {p.demo !== '#' && (
+                      {p.live_url !== '#' && (
                         <a 
-                          href={p.demo} 
+                          href={p.live_url} 
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors"
@@ -417,7 +451,7 @@ export default function Home() {
                 </div>
                 
                 <div className="flex flex-wrap gap-2 pt-4 border-t border-zinc-800/40">
-                  {p.tech.map((t) => (
+                  {p.tech_stack.map((t) => (
                     <span key={t} className="px-2.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-500 text-xs font-semibold">
                       {t}
                     </span>
@@ -545,7 +579,7 @@ export default function Home() {
 
         {/* Footer */}
         <footer className="py-8 border-t border-zinc-900 flex flex-col sm:flex-row justify-between items-center text-xs text-zinc-500 gap-4">
-          <p>© {new Date().getFullYear()} Khoirul Azkia. Hak Cipta Dilindungi.</p>
+          <p>© {new Date().getFullYear()} {heroContent.name}. Hak Cipta Dilindungi.</p>
           <div className="flex gap-6">
             <a href="https://github.com/azkiabenington" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 transition-colors">GitHub</a>
             <a href="https://linkedin.com/in/azkiabenington" target="_blank" rel="noopener noreferrer" className="hover:text-zinc-300 transition-colors">LinkedIn</a>

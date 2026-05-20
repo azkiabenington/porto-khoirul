@@ -2,13 +2,15 @@ import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
+import DynamicBackground from '@/components/dynamic-background'
+import CustomCursor from '@/components/custom-cursor'
 
 const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
+  title: 'Khoirul Azkia - Premium Developer Portfolio & CMS',
+  description: 'Enterprise grade dynamic software portfolio showcasing API integrations, LPR, and custom React Next.js fullstack development.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -35,9 +37,16 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
-      <body className="font-sans antialiased">
-        {children}
+    <html lang="en" className="scroll-smooth">
+      <body className="font-sans antialiased bg-zinc-950 text-zinc-100 overflow-x-hidden min-h-screen relative selection:bg-cyan-400 selection:text-black">
+        {/* Dynamic Background Engines */}
+        <DynamicBackground />
+        <CustomCursor />
+        
+        <div className="relative z-10 w-full min-h-screen">
+          {children}
+        </div>
+        
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
