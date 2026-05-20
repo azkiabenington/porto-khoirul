@@ -57,9 +57,10 @@ export default function AdminDashboard() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [heroData, setHeroData] = useState({ title: '', subtitle: '', name: '', bio: '' });
+  const [recentVisitors, setRecentVisitors] = useState<any[]>([]);
 
   // Stats
-  const [visitorCount, setVisitorCount] = useState(148);
+  const [visitorCount, setVisitorCount] = useState(0);
 
   // Forms
   const [isSaving, setIsSaving] = useState(false);
@@ -124,6 +125,10 @@ export default function AdminDashboard() {
             name: 'Khoirul Azkia',
             bio: 'Halo! Saya Khoirul Azkia, seorang Full-Stack Developer yang fokus pada pembuatan aplikasi web modern berbasis React/Next.js serta sistem integrasi API.'
           });
+          setVisitorCount(24);
+          setRecentVisitors([
+            { id: 1, ip_address: '182.253.51.109', path: '/', user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', created_at: new Date().toISOString() }
+          ]);
           return;
         }
 
@@ -146,6 +151,24 @@ export default function AdminDashboard() {
         // Fetch Messages
         const { data: msgData } = await supabase.from('contact_messages').select('*').order('id', { ascending: false });
         if (msgData) setMessages(msgData as any);
+
+        // Fetch real Visitor Logs count
+        const { count: realCount, error: countError } = await supabase
+          .from('visitor_logs')
+          .select('*', { count: 'exact', head: true });
+        if (!countError && realCount !== null) {
+          setVisitorCount(realCount);
+        }
+
+        // Fetch 10 most recent visitor logs
+        const { data: logsData } = await supabase
+          .from('visitor_logs')
+          .select('*')
+          .order('id', { ascending: false })
+          .limit(10);
+        if (logsData) {
+          setRecentVisitors(logsData);
+        }
 
       } catch (err) {
         console.error('Gagal mengambil data CMS:', err);
@@ -457,18 +480,30 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800/60">
-                    <tr>
-                      <td className="py-3.5 px-4 font-medium text-white">182.253.51.109</td>
-                      <td className="py-3.5 px-4"><span className="px-2 py-0.5 rounded bg-zinc-800 text-[10px] text-zinc-300">/</span></td>
-                      <td className="py-3.5 px-4 truncate max-w-xs text-xs">Mozilla/5.0 (Windows NT 10.0; Win64; x64)...</td>
-                      <td className="py-3.5 px-4 text-right text-xs">Baru saja</td>
-                    </tr>
-                    <tr>
-                      <td className="py-3.5 px-4 font-medium text-white">114.124.210.12</td>
-                      <td className="py-3.5 px-4"><span className="px-2 py-0.5 rounded bg-zinc-800 text-[10px] text-zinc-300">/projects</span></td>
-                      <td className="py-3.5 px-4 truncate max-w-xs text-xs">Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)...</td>
-                      <td className="py-3.5 px-4 text-right text-xs">5 menit lalu</td>
-                    </tr>
+                    {recentVisitors.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-8 text-center text-xs text-zinc-500 italic">
+                          Belum ada catatan aktivitas pengunjung di database.
+                        </td>
+                      </tr>
+                    ) : (
+                      recentVisitors.map((v) => (
+                        <tr key={v.id}>
+                          <td className="py-3.5 px-4 font-medium text-zinc-300 truncate max-w-[120px]">{v.ip_address || 'Anonim'}</td>
+                          <td className="py-3.5 px-4">
+                            <span className="px-2 py-0.5 rounded bg-zinc-800 text-[10px] text-cyan-400 font-mono">
+                              {v.path}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 truncate max-w-[200px] text-xs text-zinc-500" title={v.user_agent}>
+                            {v.user_agent || 'Perangkat tidak dikenal'}
+                          </td>
+                          <td className="py-3.5 px-4 text-right text-xs text-zinc-400">
+                            {new Date(v.created_at).toLocaleTimeString('id-ID')}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

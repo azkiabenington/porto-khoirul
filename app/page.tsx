@@ -111,18 +111,25 @@ export default function Home() {
   const [skills, setSkills] = useState<Skill[]>(fallbackSkills);
   const [loading, setLoading] = useState(true);
 
-  // Dynamic CMS Hydration via Supabase
+  // Dynamic CMS Hydration via Supabase & Visitor Tracking
   useEffect(() => {
+    async function logVisitor() {
+      try {
+        await supabase.from('visitor_logs').insert([
+          {
+            path: window.location.pathname,
+            user_agent: typeof window !== 'undefined' ? navigator.userAgent : 'Server',
+            referrer: typeof document !== 'undefined' && document.referrer ? document.referrer : null,
+            ip_address: 'Client'
+          }
+        ]);
+      } catch (err) {
+        console.warn('Gagal mencatat kunjungan:', err);
+      }
+    }
+
     async function loadCMSData() {
       try {
-        const isConfigured = process.env.NEXT_PUBLIC_SUPABASE_URL && 
-                             !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-project-id');
-
-        if (!isConfigured) {
-          setLoading(false);
-          return;
-        }
-
         // 1. Fetch Hero Content
         const { data: hero } = await supabase
           .from('homepage_sections')
@@ -167,6 +174,7 @@ export default function Home() {
       }
     }
 
+    logVisitor();
     loadCMSData();
   }, []);
 
@@ -180,28 +188,21 @@ export default function Home() {
       setFormSubmitted(true);
 
       try {
-        const isConfigured = process.env.NEXT_PUBLIC_SUPABASE_URL && 
-                             !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-project-id');
-        
-        if (isConfigured) {
-          const { error } = await supabase
-            .from('contact_messages')
-            .insert([
-              { 
-                name: formData.name, 
-                email: formData.email, 
-                message: formData.message,
-                priority: 'normal'
-              }
-            ]);
+        const { error } = await supabase
+          .from('contact_messages')
+          .insert([
+            { 
+              name: formData.name, 
+              email: formData.email, 
+              message: formData.message,
+              priority: 'normal'
+            }
+          ]);
 
-          if (error) {
-            console.error('Gagal mengirim pesan ke Supabase:', error.message);
-          } else {
-            console.log('Pesan sukses disimpan ke Supabase!');
-          }
+        if (error) {
+          console.error('Gagal mengirim pesan ke Supabase:', error.message);
         } else {
-          console.log('Pesan sukses disimulasikan (Supabase belum diatur):', formData);
+          console.log('Pesan sukses disimpan ke Supabase!');
         }
       } catch (err) {
         console.error('Kesalahan pengiriman form:', err);
@@ -213,6 +214,7 @@ export default function Home() {
       }, 5000);
     }
   };
+
 
   return (
     <div className="min-h-screen bg-zinc-950/20 text-zinc-100 font-sans selection:bg-cyan-500 selection:text-black relative">
