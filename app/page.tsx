@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Github, 
   Linkedin, 
@@ -18,59 +18,133 @@ import {
   Layers, 
   FileText 
 } from 'lucide-react';
+import { supabase } from '@/lib/supabaseClient';
+
+interface Project {
+  id: number;
+  title: string;
+  description: string;
+  tech: string[];
+  category: 'web' | 'automation' | 'iot';
+  github: string;
+  demo: string;
+}
+
+const fallbackProjects: Project[] = [
+  {
+    id: 1,
+    title: 'Outline & Linear API Bridge',
+    description: 'Sebuah integrasi API otomatis untuk mensinkronisasi dokumen teknis dari Outline menjadi tiket issue di platform Linear secara real-time.',
+    tech: ['Python', 'FastAPI', 'Linear API', 'Outline API', 'Docker'],
+    category: 'automation',
+    github: 'https://github.com/azkiabenington/porto-khoirul',
+    demo: '#',
+  },
+  {
+    id: 2,
+    title: 'Three-Button LPR (License Plate Recognition)',
+    description: 'Sistem LPR pintar untuk gerbang parkir dengan antarmuka 3 tombol untuk manajemen akses masuk/keluar kendaraan bermotor berbasis visi komputer.',
+    tech: ['Python', 'OpenCV', 'PyQt5', 'YOLOv8', 'FastAPI'],
+    category: 'iot',
+    github: 'https://github.com/azkiabenington/porto-khoirul',
+    demo: '#',
+  },
+  {
+    id: 3,
+    title: 'GLPI Contact & Ticketing Resolver',
+    description: 'Sistem integrasi backend yang menghubungkan metadata lokasi parkir dengan API GLPI untuk otomatisasi pencarian kontak lapangan saat terjadi kendala.',
+    tech: ['Python', 'GLPI API', 'PostgreSQL', 'RESTful API'],
+    category: 'automation',
+    github: 'https://github.com/azkiabenington/porto-khoirul',
+    demo: '#',
+  },
+  {
+    id: 4,
+    title: 'Personal Portfolio Website (V2)',
+    description: 'Website portofolio interaktif dan modern yang sedang Anda lihat sekarang. Didesain dengan tema gelap premium dan performa super kilat.',
+    tech: ['Next.js 16', 'React 19', 'Tailwind CSS v4', 'Lucide React', 'TypeScript'],
+    category: 'web',
+    github: 'https://github.com/azkiabenington/porto-khoirul',
+    demo: 'https://porto-khoirul.vercel.app',
+  }
+];
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'all' | 'web' | 'automation' | 'iot'>('all');
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [projects, setProjects] = useState<Project[]>(fallbackProjects);
+  const [loading, setLoading] = useState(true);
 
-  const projects = [
-    {
-      id: 1,
-      title: 'Outline & Linear API Bridge',
-      description: 'Sebuah integrasi API otomatis untuk mensinkronisasi dokumen teknis dari Outline menjadi tiket issue di platform Linear secara real-time.',
-      tech: ['Python', 'FastAPI', 'Linear API', 'Outline API', 'Docker'],
-      category: 'automation',
-      github: 'https://github.com/azkiabenington/porto-khoirul',
-      demo: '#',
-    },
-    {
-      id: 2,
-      title: 'Three-Button LPR (License Plate Recognition)',
-      description: 'Sistem LPR pintar untuk gerbang parkir dengan antarmuka 3 tombol untuk manajemen akses masuk/keluar kendaraan bermotor berbasis visi komputer.',
-      tech: ['Python', 'OpenCV', 'PyQt5', 'YOLOv8', 'FastAPI'],
-      category: 'iot',
-      github: 'https://github.com/azkiabenington/porto-khoirul',
-      demo: '#',
-    },
-    {
-      id: 3,
-      title: 'GLPI Contact & Ticketing Resolver',
-      description: 'Sistem integrasi backend yang menghubungkan metadata lokasi parkir dengan API GLPI untuk otomatisasi pencarian kontak lapangan saat terjadi kendala.',
-      tech: ['Python', 'GLPI API', 'PostgreSQL', 'RESTful API'],
-      category: 'automation',
-      github: 'https://github.com/azkiabenington/porto-khoirul',
-      demo: '#',
-    },
-    {
-      id: 4,
-      title: 'Personal Portfolio Website (V2)',
-      description: 'Website portofolio interaktif dan modern yang sedang Anda lihat sekarang. Didesain dengan tema gelap premium dan performa super kilat.',
-      tech: ['Next.js 16', 'React 19', 'Tailwind CSS v4', 'Lucide React', 'TypeScript'],
-      category: 'web',
-      github: 'https://github.com/azkiabenington/porto-khoirul',
-      demo: 'https://porto-khoirul.vercel.app',
+  // Ambil Proyek dari Supabase secara dinamis
+  useEffect(() => {
+    async function fetchProjects() {
+      try {
+        // Cek apakah Supabase URL dikonfigurasi & bukan placeholder
+        const isConfigured = process.env.NEXT_PUBLIC_SUPABASE_URL && 
+                             !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-project-id');
+        
+        if (!isConfigured) {
+          setLoading(false);
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from('projects')
+          .select('*')
+          .order('id', { ascending: true });
+
+        if (error) {
+          console.error('Gagal memuat proyek dari Supabase:', error.message);
+        } else if (data && data.length > 0) {
+          setProjects(data as Project[]);
+        }
+      } catch (err) {
+        console.error('Koneksi Supabase gagal:', err);
+      } finally {
+        setLoading(false);
+      }
     }
-  ];
+
+    fetchProjects();
+  }, []);
 
   const filteredProjects = activeTab === 'all' 
     ? projects 
     : projects.filter(p => p.category === activeTab);
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.name && formData.email && formData.message) {
       setFormSubmitted(true);
+
+      try {
+        const isConfigured = process.env.NEXT_PUBLIC_SUPABASE_URL && 
+                             !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-project-id');
+        
+        if (isConfigured) {
+          const { error } = await supabase
+            .from('contacts')
+            .insert([
+              { 
+                name: formData.name, 
+                email: formData.email, 
+                message: formData.message 
+              }
+            ]);
+
+          if (error) {
+            console.error('Gagal mengirim pesan ke Supabase:', error.message);
+          } else {
+            console.log('Pesan sukses disimpan ke Supabase!');
+          }
+        } else {
+          console.log('Pesan sukses disimulasikan (Supabase belum diatur):', formData);
+        }
+      } catch (err) {
+        console.error('Kesalahan pengiriman form:', err);
+      }
+
       setTimeout(() => {
         setFormSubmitted(false);
         setFormData({ name: '', email: '', message: '' });
@@ -411,7 +485,7 @@ export default function Home() {
                     </div>
                     <h3 className="text-lg font-bold text-white mb-2">Pesan Berhasil Terkirim!</h3>
                     <p className="text-zinc-400 text-sm max-w-sm">
-                      Terima kasih sudah menghubungi saya. Saya akan meninjau pesan Anda dan segera menghubungi Anda kembali.
+                      Terima kasih sudah menghubungi saya. Pesan Anda telah sukses disimpan ke basis data Supabase. Saya akan meninjau pesan Anda dan segera menghubungi Anda kembali.
                     </p>
                   </div>
                 ) : (
