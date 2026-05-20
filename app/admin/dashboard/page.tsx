@@ -411,12 +411,16 @@ export default function AdminDashboard() {
             <p className="text-xs text-zinc-500 mt-1">Kelola konten dan infrastruktur server secara terpusat.</p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <Bell className="h-5 w-5 text-zinc-500 hover:text-zinc-300 cursor-pointer" />
+            <button 
+              onClick={() => setActiveMenu('messages')}
+              className="relative p-1.5 hover:bg-zinc-800 rounded-xl transition-all cursor-pointer border border-transparent focus:outline-none"
+              title="Lihat Pesan Masuk"
+            >
+              <Bell className="h-5 w-5 text-zinc-500 hover:text-zinc-350" />
               {messages.filter(m => !m.read).length > 0 && (
-                <div className="absolute top-0 right-0 h-2 w-2 rounded-full bg-cyan-400" />
+                <div className="absolute top-1 right-1 h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
               )}
-            </div>
+            </button>
           </div>
         </header>
 

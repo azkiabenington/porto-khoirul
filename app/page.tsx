@@ -185,8 +185,6 @@ export default function Home() {
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.name && formData.email && formData.message) {
-      setFormSubmitted(true);
-
       try {
         const { error } = await supabase
           .from('contact_messages')
@@ -201,17 +199,19 @@ export default function Home() {
 
         if (error) {
           console.error('Gagal mengirim pesan ke Supabase:', error.message);
+          alert(`Gagal mengirim pesan ke database: ${error.message}\n\nPastikan Anda sudah mengunggah skema SQL di Dashboard Supabase -> SQL Editor.`);
         } else {
           console.log('Pesan sukses disimpan ke Supabase!');
+          setFormSubmitted(true);
+          setTimeout(() => {
+            setFormSubmitted(false);
+            setFormData({ name: '', email: '', message: '' });
+          }, 5000);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Kesalahan pengiriman form:', err);
+        alert(`Gagal terhubung ke server Supabase: ${err.message || err.toString()}\n\nSilakan periksa apakah kredensial NEXT_PUBLIC_SUPABASE_URL dan KEY di .env.local atau di Vercel Dashboard sudah benar.`);
       }
-
-      setTimeout(() => {
-        setFormSubmitted(false);
-        setFormData({ name: '', email: '', message: '' });
-      }, 5000);
     }
   };
 
