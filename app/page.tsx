@@ -96,8 +96,6 @@ const fallbackSkills: Skill[] = [
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'all' | 'web' | 'automation' | 'iot'>('all');
-  const [formSubmitted, setFormSubmitted] = useState(false);
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
 
   // CMS Content States
   const [heroContent, setHeroContent] = useState({
@@ -182,39 +180,6 @@ export default function Home() {
     ? projects 
     : projects.filter(p => p.category === activeTab);
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (formData.name && formData.email && formData.message) {
-      try {
-        const { error } = await supabase
-          .from('contact_messages')
-          .insert([
-            { 
-              name: formData.name, 
-              email: formData.email, 
-              message: formData.message,
-              priority: 'normal'
-            }
-          ]);
-
-        if (error) {
-          console.error('Gagal mengirim pesan ke Supabase:', error.message);
-          alert(`Gagal mengirim pesan ke database: ${error.message}\n\nPastikan Anda sudah mengunggah skema SQL di Dashboard Supabase -> SQL Editor.`);
-        } else {
-          console.log('Pesan sukses disimpan ke Supabase!');
-          setFormSubmitted(true);
-          setTimeout(() => {
-            setFormSubmitted(false);
-            setFormData({ name: '', email: '', message: '' });
-          }, 5000);
-        }
-      } catch (err: any) {
-        console.error('Kesalahan pengiriman form:', err);
-        alert(`Gagal terhubung ke server Supabase: ${err.message || err.toString()}\n\nSilakan periksa apakah kredensial NEXT_PUBLIC_SUPABASE_URL dan KEY di .env.local atau di Vercel Dashboard sudah benar.`);
-      }
-    }
-  };
-
 
   return (
     <div className="min-h-screen bg-zinc-950/20 text-zinc-100 font-sans selection:bg-cyan-500 selection:text-black relative">
@@ -235,7 +200,7 @@ export default function Home() {
             <a href="#about" className="hover:text-cyan-400 transition-colors">Tentang Saya</a>
             <a href="#skills" className="hover:text-cyan-400 transition-colors">Keahlian</a>
             <a href="#projects" className="hover:text-cyan-400 transition-colors">Proyek</a>
-            <a href="#contact" className="hover:text-cyan-400 transition-colors">Kontak</a>
+            <Link href="/contact" className="hover:text-cyan-400 transition-colors">Kontak</Link>
           </nav>
           <div className="flex items-center gap-4">
             <Link 
@@ -245,12 +210,12 @@ export default function Home() {
             >
               <Lock className="h-4 w-4" />
             </Link>
-            <a 
-              href="#contact" 
+            <Link 
+              href="/contact" 
               className="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm font-medium hover:border-cyan-400/50 hover:text-cyan-400 transition-all shadow-sm"
             >
               Hubungi Saya
-            </a>
+            </Link>
           </div>
         </header>
 
@@ -464,117 +429,28 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Contact Section */}
-        <section className="py-12 mb-16" id="contact">
-          <div className="bg-gradient-to-b from-zinc-900/60 to-zinc-900/20 border border-zinc-800 rounded-3xl p-8 sm:p-12 relative overflow-hidden backdrop-blur-md">
+        {/* Sleek Call-to-Action Banner */}
+        <section className="py-16 mb-20">
+          <div className="relative bg-zinc-900/40 border border-zinc-800 rounded-3xl p-8 sm:p-12 text-center overflow-hidden backdrop-blur-md">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full bg-cyan-500/10 blur-[90px] pointer-events-none" />
             
-            {/* Ambient Background in card */}
-            <div className="absolute bottom-[-20%] right-[-10%] w-[300px] h-[300px] rounded-full bg-cyan-500/10 blur-[80px] pointer-events-none" />
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
-              
-              {/* Info Column */}
-              <div className="lg:col-span-5 flex flex-col justify-between">
-                <div>
-                  <div className="inline-flex p-3 rounded-2xl bg-cyan-950/50 border border-cyan-800/30 text-cyan-400 mb-6">
-                    <Mail className="h-6 w-6" />
-                  </div>
-                  <h2 className="text-3xl font-bold text-white mb-4">Mulai Kolaborasi</h2>
-                  <p className="text-zinc-400 text-sm leading-relaxed mb-8">
-                    Apakah Anda memiliki ide proyek luar biasa, butuh integrasi API sistem, atau sekadar ingin mendiskusikan peluang kerja sama? Hubungi saya kapan saja. Saya akan membalas secepat mungkin.
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4 text-zinc-300">
-                    <div className="h-10 w-10 rounded-xl bg-zinc-800 flex items-center justify-center text-cyan-400">
-                      <Mail className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-zinc-500">Kirim Email ke</p>
-                      <a href="mailto:azkiabenington@gmail.com" className="text-sm font-medium hover:text-cyan-400 transition-colors">
-                        azkiabenington@gmail.com
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 text-zinc-300">
-                    <div className="h-10 w-10 rounded-xl bg-zinc-800 flex items-center justify-center text-cyan-400">
-                      <Linkedin className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-zinc-500">Koneksi Profesional</p>
-                      <a href="https://linkedin.com/in/azkiabenington" target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:text-cyan-400 transition-colors">
-                        linkedin.com/in/azkiabenington
-                      </a>
-                    </div>
-                  </div>
-                </div>
+            <div className="relative z-10 max-w-2xl mx-auto">
+              <div className="inline-flex p-3 rounded-2xl bg-cyan-950/40 border border-cyan-800/30 text-cyan-400 mb-6">
+                <Sparkles className="h-6 w-6 animate-pulse" />
               </div>
-
-              {/* Form Column */}
-              <div className="lg:col-span-7 bg-zinc-950/50 border border-zinc-800/80 rounded-2xl p-6 sm:p-8">
-                {formSubmitted ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center py-12">
-                    <div className="h-14 w-14 rounded-full bg-cyan-950 flex items-center justify-center text-cyan-400 mb-4 border border-cyan-800/30">
-                      <CheckCircle2 className="h-8 w-8 animate-bounce" />
-                    </div>
-                    <h3 className="text-lg font-bold text-white mb-2">Pesan Berhasil Terkirim!</h3>
-                    <p className="text-zinc-400 text-sm max-w-sm">
-                      Terima kasih sudah menghubungi saya. Pesan Anda telah sukses disimpan ke basis data Supabase. Saya akan meninjau pesan Anda dan segera menghubungi Anda kembali.
-                    </p>
-                  </div>
-                ) : (
-                  <form onSubmit={handleFormSubmit} className="space-y-4">
-                    <div>
-                      <label htmlFor="name" className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Nama Lengkap</label>
-                      <input 
-                        type="text" 
-                        id="name" 
-                        required
-                        value={formData.name}
-                        onChange={(e) => setFormData({...formData, name: e.target.value})}
-                        placeholder="Masukkan nama Anda" 
-                        className="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all"
-                      />
-                    </div>
-                    
-                    <div>
-                      <label htmlFor="email" className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Alamat Email</label>
-                      <input 
-                        type="email" 
-                        id="email" 
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({...formData, email: e.target.value})}
-                        placeholder="contoh@domain.com" 
-                        className="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="message" className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Pesan</label>
-                      <textarea 
-                        id="message" 
-                        rows={4}
-                        required
-                        value={formData.message}
-                        onChange={(e) => setFormData({...formData, message: e.target.value})}
-                        placeholder="Tuliskan detail rencana proyek Anda di sini..." 
-                        className="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all resize-none"
-                      />
-                    </div>
-
-                    <button 
-                      type="submit" 
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-black font-bold text-sm tracking-wide transition-all shadow-md shadow-cyan-500/10 cursor-pointer"
-                    >
-                      Kirim Pesan
-                    </button>
-                  </form>
-                )}
-              </div>
-
+              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4 tracking-tight">
+                Tertarik untuk Berkolaborasi?
+              </h2>
+              <p className="text-zinc-400 text-sm sm:text-base mb-8 max-w-lg mx-auto leading-relaxed">
+                Apakah Anda memiliki ide produk luar biasa, butuh integrasi API sistem otomatis, atau sekadar ingin mendiskusikan peluang kerja sama? Mari wujudkan ide digital luar biasa Anda menjadi kenyataan!
+              </p>
+              <Link 
+                href="/contact" 
+                className="inline-flex px-8 py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-black font-extrabold text-sm tracking-wide transition-all shadow-lg shadow-cyan-500/15 items-center gap-2 group cursor-pointer"
+              >
+                Mulai Hubungi Saya
+                <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
             </div>
           </div>
         </section>
