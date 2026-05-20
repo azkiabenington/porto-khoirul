@@ -1,22 +1,45 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export default function CustomCursor() {
-  const [position, setPosition] = useState({ x: -100, y: -100 });
-  const [trail, setTrail] = useState({ x: -100, y: -100 });
-  const [hovered, setHovered] = useState(false);
-  const [cursorText, setCursorText] = useState('');
-  const [isVisible, setIsVisible] = useState(false);
-
-  const trailRef = useRef({ x: -100, y: -100 });
-  const targetRef = useRef({ x: -100, y: -100 });
+  const dotRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const isTouchDevice = useRef(false);
 
   useEffect(() => {
+    // Detect mobile/touch devices and disable custom cursor
+    const checkTouchDevice = () => {
+      isTouchDevice.current = 
+        'ontouchstart' in window || 
+        navigator.maxTouchPoints > 0 ||
+        window.matchMedia('(pointer: coarse)').matches;
+    };
+    
+    checkTouchDevice();
+    if (isTouchDevice.current) return;
+
+    const dot = dotRef.current;
+    const ring = ringRef.current;
+    if (!dot || !ring) return;
+
+    let mouseX = -100;
+    let mouseY = -100;
+    let ringX = -100;
+    let ringY = -100;
+
+    let isVisible = false;
+    let isHovered = false;
+
     const handleMouseMove = (e: MouseEvent) => {
-      targetRef.current = { x: e.clientX, y: e.clientY };
-      setPosition({ x: e.clientX, y: e.clientY });
-      setIsVisible(true);
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+
+      if (!isVisible) {
+        isVisible = true;
+        dot.style.opacity = '1';
+        ring.style.opacity = '1';
+      }
 
       // Check if hovering over clickable/special elements
       const target = e.target as HTMLElement;
@@ -30,29 +53,58 @@ export default function CustomCursor() {
         target.classList.contains('cursor-pointer') ||
         window.getComputedStyle(target).cursor === 'pointer';
 
-      setHovered(!!isClickable);
+      if (isClickable !== isHovered) {
+        isHovered = isClickable;
+        if (isHovered) {
+          // Hover state styling: expand ring, hide dot
+          dot.style.transform = 'translate(-50%, -50%) scale(0)';
+          ring.style.width = '36px';
+          ring.style.height = '36px';
+          ring.style.backgroundColor = 'rgba(34, 211, 238, 0.9)'; // glowing cyan
+          ring.style.borderColor = 'rgb(34, 211, 238)';
+          ring.style.boxShadow = '0 0 15px rgba(34, 211, 238, 0.4)';
+        } else {
+          // Default state styling
+          dot.style.transform = 'translate(-50%, -50%) scale(1)';
+          ring.style.width = '20px';
+          ring.style.height = '20px';
+          ring.style.backgroundColor = 'transparent';
+          ring.style.borderColor = 'rgba(34, 211, 238, 0.4)';
+          ring.style.boxShadow = 'none';
+        }
+      }
 
-      // Check for custom cursor text triggers
-      const hasText = target.getAttribute('data-cursor-text') || target.closest('[data-cursor-text]')?.getAttribute('data-cursor-text');
-      setCursorText(hasText || '');
+      // Check for custom cursor text
+      const cursorText = target.getAttribute('data-cursor-text') || target.closest('[data-cursor-text]')?.getAttribute('data-cursor-text');
+      ring.textContent = cursorText || '';
+      if (cursorText) {
+        ring.style.width = '56px';
+        ring.style.height = '56px';
+        ring.style.color = '#000000';
+      }
     };
 
     const handleMouseLeave = () => {
-      setIsVisible(false);
+      isVisible = false;
+      dot.style.opacity = '0';
+      ring.style.opacity = '0';
     };
 
     window.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseleave', handleMouseLeave);
 
-    // Smooth trail lag animation loop
+    // Butter-smooth trail animation via requestAnimationFrame (no React re-renders)
     let animationFrameId: number;
     const updateTrail = () => {
-      const ease = 0.15; // smoothness factor
-      const nextX = trailRef.current.x + (targetRef.current.x - trailRef.current.x) * ease;
-      const nextY = trailRef.current.y + (targetRef.current.y - trailRef.current.y) * ease;
+      const ease = 0.15; // trail lag ease factor
+      ringX += (mouseX - ringX) * ease;
+      ringY += (mouseY - ringY) * ease;
 
-      trailRef.current = { x: nextX, y: nextY };
-      setTrail({ x: nextX, y: nextY });
+      dot.style.left = `${mouseX}px`;
+      dot.style.top = `${mouseY}px`;
+
+      ring.style.left = `${ringX}px`;
+      ring.style.top = `${ringY}px`;
 
       animationFrameId = requestAnimationFrame(updateTrail);
     };
@@ -66,35 +118,24 @@ export default function CustomCursor() {
     };
   }, []);
 
-  if (!isVisible) return null;
-
+  // Return DOM elements directly. Styling is done via direct Ref manipulation.
   return (
     <>
-      {/* Sleek center dot */}
       <div
-        className="fixed w-2 h-2 bg-cyan-400 rounded-full pointer-events-none z-50 transform -translate-x-1/2 -translate-y-1/2 transition-transform duration-100 ease-out"
+        ref={dotRef}
+        className="fixed w-2 h-2 bg-cyan-400 rounded-full pointer-events-none z-50 transform -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ease-out opacity-0"
+        style={{ willChange: 'transform, left, top' }}
+      />
+      <div
+        ref={ringRef}
+        className="fixed rounded-full pointer-events-none z-50 transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300 flex items-center justify-center font-bold text-[8px] tracking-widest uppercase opacity-0"
         style={{
-          left: `${position.x}px`,
-          top: `${position.y}px`,
-          scale: hovered ? '0' : '1',
+          width: '20px',
+          height: '20px',
+          border: '1px solid rgba(34, 211, 238, 0.4)',
+          willChange: 'left, top, width, height, background-color, border-color'
         }}
       />
-      
-      {/* Outer lagging glassmorphic ring */}
-      <div
-        className="fixed rounded-full pointer-events-none z-50 transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300 flex items-center justify-center font-bold text-[8px] tracking-widest text-black uppercase"
-        style={{
-          left: `${trail.x}px`,
-          top: `${trail.y}px`,
-          width: hovered ? (cursorText ? '56px' : '36px') : '20px',
-          height: hovered ? (cursorText ? '56px' : '36px') : '20px',
-          backgroundColor: hovered ? 'rgba(34, 211, 238, 0.9)' : 'transparent', // solid glowing cyan on hover
-          border: hovered ? '1px solid rgb(34, 211, 238)' : '1px solid rgba(34, 211, 238, 0.4)',
-          boxShadow: hovered ? '0 0 15px rgba(34, 211, 238, 0.4)' : 'none',
-        }}
-      >
-        {cursorText}
-      </div>
     </>
   );
 }
